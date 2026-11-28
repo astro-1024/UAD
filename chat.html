@@ -1,1 +1,37 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Тест модели — LLM 39.2M</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; line-height: 1.6; }
+    nav a { margin-right: 16px; font-weight: 600; }
+    textarea { width: 100%; height: 90px; margin-top: 10px; }
+    button { margin-top: 10px; padding: 8px 16px; cursor: pointer; }
+    #out { white-space: pre-wrap; background: #f5f5f5; padding: 12px; border-radius: 8px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="index.html">Главная</a>
+    <a href="logs.html">Обновления</a>
+    <a href="chat.html">Тест модели</a>
+  </nav>
 
+  <h1>Инференс в браузере</h1>
+  <p>Сюда подключим модель (через Transformers.js или ONNX) после конвертации весов.</p>
+
+  <textarea id="prompt" placeholder="Напиши промпт для модели..."></textarea><br />
+  <button onclick="runDemo()">Сгенерировать (заглушка)</button>
+  <div id="out">Ответ появится здесь...</div>
+
+  <script>
+    function runDemo() {
+      const text = document.getElementById("prompt").value.trim() || "Привет";
+      document.getElementById("out").textContent =
+        "Промпт: " + text + "\nСтатус: модель ещё не подключена (нужен экспорт в ONNX/Transformers.js и загрузка на Hugging Face).";
+    }
+  </script>
+</body>
+</html>

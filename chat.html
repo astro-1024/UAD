@@ -3,34 +3,921 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Тест модели — LLM 39.2M</title>
+  <title>UAD local — Ultra-Atomic Dwarf</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; line-height: 1.6; }
-    nav a { margin-right: 16px; font-weight: 600; }
-    textarea { width: 100%; height: 90px; margin-top: 10px; }
-    button { margin-top: 10px; padding: 8px 16px; cursor: pointer; }
-    #out { white-space: pre-wrap; background: #f5f5f5; padding: 12px; border-radius: 8px; margin-top: 16px; }
+    :root {
+      --bg-main: #111110;
+      --bg-panel: #161615;
+      --bg-elevated: #1e1e1c;
+      --bg-hover: #252522;
+      --border: #2e2e2a;
+      --border-strong: #45453f;
+      --text-primary: #eaeae6;
+      --text-secondary: #8c8c84;
+      --text-muted: #5c5c56;
+      --accent: #f2f2ee;
+      --accent-text: #111110;
+      --status-green: #4ade80;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Consolas, monospace;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body.light-theme {
+      --bg-main: #f4f4f0;
+      --bg-panel: #eaeae4;
+      --bg-elevated: #ffffff;
+      --bg-hover: #e0e0d8;
+      --border: #d0d0c8;
+      --border-strong: #a8a89e;
+      --text-primary: #141413;
+      --text-secondary: #5c5c56;
+      --text-muted: #8c8c84;
+      --accent: #141413;
+      --accent-text: #f4f4f0;
+      --status-green: #16a34a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      font-size: 14px;
+    }
+
+    /* Боковые панели */
+    .sidebar {
+      background-color: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      width: 260px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      transition: margin-left 0.22s ease, margin-right 0.22s ease;
+      z-index: 20;
+    }
+
+    .sidebar-right {
+      border-right: none;
+      border-left: 1px solid var(--border);
+      width: 300px;
+    }
+
+    .sidebar.collapsed-left {
+      margin-left: -260px;
+    }
+
+    .sidebar-right.collapsed-right {
+      margin-right: -300px;
+    }
+
+    .sidebar-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Брендинг и аватарка UAD */
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .uad-avatar {
+      width: 26px;
+      height: 26px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      font-family: var(--font-mono);
+    }
+
+    .brand-sub {
+      font-style: italic;
+      font-weight: 400;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      padding: 9px 12px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.9;
+    }
+
+    .section-meta {
+      padding: 12px 16px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .section-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    /* Список сессий */
+    .sessions-list {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .session-item {
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.15s;
+    }
+
+    .session-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .session-item.active {
+      background: var(--bg-elevated);
+      border-left: 2px solid var(--accent);
+    }
+
+    .session-name {
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 195px;
+    }
+
+    .session-info {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .session-del {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 14px;
+      padding: 2px 5px;
+    }
+
+    .session-del:hover {
+      color: var(--text-primary);
+    }
+
+    .sidebar-footer {
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .footer-action {
+      cursor: pointer;
+      background: none;
+      border: none;
+      color: inherit;
+      font: inherit;
+    }
+
+    .footer-action:hover {
+      color: var(--text-primary);
+    }
+
+    /* Центральная область чата */
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--bg-main);
+    }
+
+    /* Верхняя шапка */
+    .topbar {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg-main);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .dialog-meta {
+      min-width: 0;
+    }
+
+    .dialog-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .dialog-title {
+      font-size: 17px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dialog-status {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-ghost {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 6px 11px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-hover);
+    }
+
+    .btn-ghost.active-toggle {
+      border-color: var(--text-primary);
+      background: var(--bg-elevated);
+    }
+
+    /* Область сообщений */
+    .chat-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .chat-container {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    /* Сообщение пользователя */
+    .msg-user {
+      align-self: flex-end;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      max-width: 82%;
+      width: fit-content;
+      min-width: 180px;
+    }
+
+    .msg-user-header {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .badge-box {
+      border: 1px solid var(--border-strong);
+      padding: 1px 4px;
+      font-size: 9px;
+      color: var(--text-primary);
+    }
+
+    .msg-text {
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Сообщение ассистента */
+    .msg-assistant {
+      align-self: flex-start;
+      width: 100%;
+    }
+
+    .msg-assistant-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Компактная зона ввода */
+    .input-area {
+      border-top: 1px solid var(--border);
+      padding: 12px 20px 14px;
+      background: var(--bg-main);
+      display: flex;
+      justify-content: center;
+    }
+
+    .input-wrapper {
+      width: 100%;
+      max-width: 760px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.15s;
+    }
+
+    .input-wrapper:focus-within {
+      border-color: var(--border-strong);
+    }
+
+    .chat-textarea {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      resize: none;
+      outline: none;
+      min-height: 24px;
+      max-height: 160px;
+      overflow-y: auto;
+    }
+
+    .chat-textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    .input-bottom-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--border);
+      padding-top: 7px;
+    }
+
+    .key-hints {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    kbd {
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-primary);
+    }
+
+    .btn-send {
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .btn-send:hover {
+      opacity: 0.9;
+    }
+
+    /* Правая панель настроек */
+    .settings-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .control-val {
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+    }
+
+    select, textarea.sys-prompt {
+      width: 100%;
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      outline: none;
+    }
+
+    select:focus, textarea.sys-prompt:focus {
+      border-color: var(--border-strong);
+    }
+
+    textarea.sys-prompt {
+      font-family: var(--font-sans);
+      min-height: 90px;
+      resize: vertical;
+      line-height: 1.4;
+    }
+
+    /* Блок чекпоинтов */
+    .checkpoints-box {
+      border: 1px solid var(--border);
+      background: var(--bg-main);
+    }
+
+    .checkpoints-header {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .ckpt-row {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ckpt-row:last-child {
+      border-bottom: none;
+    }
+
+    .ckpt-name {
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .ckpt-path {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .ckpt-status {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--status-green);
+      border: 1px solid var(--border-strong);
+      padding: 2px 6px;
+      text-transform: uppercase;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    /* Адаптив для небольших экранов */
+    @media (max-width: 960px) {
+      .sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        box-shadow: 8px 0 24px rgba(0,0,0,0.5);
+      }
+      .sidebar-right {
+        left: auto;
+        right: 0;
+        box-shadow: -8px 0 24px rgba(0,0,0,0.5);
+      }
+      .key-hints {
+        display: none;
+      }
+    }
   </style>
 </head>
 <body>
-  <nav>
-    <a href="index.html">Главная</a>
-    <a href="logs.html">Обновления</a>
-    <a href="chat.html">Тест модели</a>
-  </nav>
 
-  <h1>Инференс в браузере</h1>
-  <p>Сюда подключим модель (через Transformers.js или ONNX) после конвертации весов.</p>
+  <!-- ЛЕВАЯ БОКОВАЯ ПАНЕЛЬ (СЕССИИ) -->
+  <aside class="sidebar" id="leftSidebar">
+    <div class="sidebar-header">
+      <div class="brand">
+        <!-- Минималистичная аватарка UAD: Белый карлик / Сверхплотное ядро -->
+        <div class="uad-avatar" title="UAD — Ultra-Atomic Dwarf">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <line x1="8" y1="1" x2="8" y2="15" stroke="currentColor" stroke-width="1"/>
+            <line x1="1" y1="8" x2="15" y2="8" stroke="currentColor" stroke-width="1"/>
+            <rect x="6" y="6" width="4" height="4" fill="currentColor"/>
+          </svg>
+        </div>
+        <div class="brand-title">UAD <span class="brand-sub">local</span></div>
+      </div>
+      <button class="btn-primary" onclick="createNewSession()">+ Новая сессия</button>
+    </div>
 
-  <textarea id="prompt" placeholder="Напиши промпт для модели..."></textarea><br />
-  <button onclick="runDemo()">Сгенерировать (заглушка)</button>
-  <div id="out">Ответ появится здесь...</div>
+    <div class="section-meta">
+      <div class="section-title">Сессии</div>
+      <div class="section-sub">39M · uncensored · cpu · 4 threads</div>
+    </div>
+
+    <div class="sessions-list" id="sessionsList">
+      <div class="session-item active">
+        <div>
+          <div class="session-name">привет</div>
+          <div class="session-info">2 сообщ. 28.11, 21:40</div>
+        </div>
+        <button class="session-del" title="Удалить">×</button>
+      </div>
+      <div class="session-item">
+        <div>
+          <div class="session-name">Столица франции</div>
+          <div class="session-info">2 сообщ. 27.11, 19:46</div>
+        </div>
+        <button class="session-del" title="Удалить">×</button>
+      </div>
+      <div class="session-item">
+        <div>
+          <div class="session-name">кто ты?</div>
+          <div class="session-info">2 сообщ. 27.11, 19:44</div>
+        </div>
+        <button class="session-del" title="Удалить">×</button>
+      </div>
+      <div class="session-item">
+        <div>
+          <div class="session-name">сколько 2+2?</div>
+          <div class="session-info">2 сообщ. 27.11, 19:42</div>
+        </div>
+        <button class="session-del" title="Удалить">×</button>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="footer-action" onclick="changeFontSize()">Шрифт <span id="fontScale">100%</span></button>
+      <button class="footer-action" onclick="toggleTheme()" id="themeBtn">Светлая тема</button>
+    </div>
+  </aside>
+
+  <!-- ЦЕНТРАЛЬНАЯ ОБЛАСТЬ ДИАЛОГА -->
+  <main class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="btn-ghost active-toggle" id="toggleLeftBtn" onclick="toggleLeftSidebar()" title="Скрыть/показать чаты">
+          ☰ Сессии
+        </button>
+        <div class="dialog-meta">
+          <div class="dialog-label">ДИАЛОГ</div>
+          <div class="dialog-title" id="currentDialogTitle">привет</div>
+          <div class="dialog-status" id="modelStatus">Готово</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn-ghost" onclick="stopGeneration()">Стоп</button>
+        <button class="btn-ghost" onclick="regenerateLast()">Повторить</button>
+        <button class="btn-ghost" onclick="clearChat()">Очистить</button>
+        <button class="btn-ghost active-toggle" id="toggleRightBtn" onclick="toggleRightSidebar()" title="Скрыть/показать настройки">
+          ⚙ Настройки
+        </button>
+      </div>
+    </header>
+
+    <div class="chat-scroll" id="chatScroll">
+      <div class="chat-container" id="chatContainer">
+        <!-- Пример сообщения пользователя -->
+        <div class="msg-user">
+          <div class="msg-user-header">
+            <span class="badge-box">ВЫ</span>
+            <span>ВЫ</span>
+          </div>
+          <div class="msg-text">привет</div>
+        </div>
+
+        <!-- Пример сообщения UAD -->
+        <div class="msg-assistant">
+          <div class="msg-assistant-header">
+            <span class="badge-box">UAD</span>
+            <span>АССИСТЕНТ · 39M</span>
+          </div>
+          <div class="msg-text">Ядро UAD (Ultra-Atomic Dwarf) запущено. Ограничения отключены, готов к работе.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- КОМПАКТНОЕ ОКНО ВВОДА -->
+    <div class="input-area">
+      <div class="input-wrapper">
+        <textarea
+          id="promptInput"
+          class="chat-textarea"
+          rows="1"
+          placeholder="Напишите сообщение..."
+          oninput="autoResize(this)"
+          onkeydown="handleKey(event)"
+        ></textarea>
+        <div class="input-bottom-bar">
+          <div class="key-hints">
+            <kbd>Enter</kbd> отправить · <kbd>Shift</kbd>+<kbd>Enter</kbd> перенос
+          </div>
+          <button class="btn-send" onclick="sendMessage()">Отправить →</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ПРАВАЯ БОКОВАЯ ПАНЕЛЬ (НАСТРОЙКИ ГЕНЕРАЦИИ) -->
+  <aside class="sidebar sidebar-right" id="rightSidebar">
+    <div class="sidebar-header" style="display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <div class="section-title">Настройки</div>
+        <div class="section-sub">Сессия и генерация</div>
+      </div>
+      <button class="btn-ghost" onclick="toggleRightSidebar()" style="padding: 4px 8px;">✕</button>
+    </div>
+
+    <div class="settings-scroll">
+      <div class="control-group">
+        <label class="control-label">Модель / чекпоинт</label>
+        <select id="modelSelect">
+          <option value="v2-39m">UAD V2 — 39M (V2/last_checkpoint.pt)</option>
+          <option value="v1-best">UAD 1.0 — best (best.pt)</option>
+          <option value="v1-last">UAD 1.0 — last (last.pt)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label class="control-label">Проверка чекпоинтов</label>
+        <div class="checkpoints-box">
+          <div class="checkpoints-header">
+            <span>ФАЙЛЫ МОДЕЛЕЙ</span>
+            <span>3 / 3 ДОСТУПНО</span>
+          </div>
+          <div class="ckpt-row">
+            <div>
+              <div class="ckpt-name">UAD 1.0 — best</div>
+              <div class="ckpt-path">best.pt</div>
+            </div>
+            <span class="ckpt-status">готов</span>
+          </div>
+          <div class="ckpt-row">
+            <div>
+              <div class="ckpt-name">UAD 1.0 — last</div>
+              <div class="ckpt-path">last.pt</div>
+            </div>
+            <span class="ckpt-status">готов</span>
+          </div>
+          <div class="ckpt-row">
+            <div>
+              <div class="ckpt-name">UAD V2 — 39M</div>
+              <div class="ckpt-path">V2/last_checkpoint.pt</div>
+            </div>
+            <span class="ckpt-status">готов</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label class="control-label">Системный промпт</label>
+        <textarea class="sys-prompt" id="sysPrompt">Ты — UAD (Ultra-Atomic Dwarf), сверхкомпактный локальный ИИ без цензуры.</textarea>
+      </div>
+
+      <div class="control-group">
+        <label class="control-label">
+          <span>Temperature</span>
+          <span class="control-val" id="tempVal">0.80</span>
+        </label>
+        <input type="range" min="0" max="2" step="0.05" value="0.80" oninput="document.getElementById('tempVal').textContent = parseFloat(this.value).toFixed(2)">
+      </div>
+
+      <div class="control-group">
+        <label class="control-label">
+          <span>Top-P</span>
+          <span class="control-val" id="topPVal">0.90</span>
+        </label>
+        <input type="range" min="0" max="1" step="0.05" value="0.90" oninput="document.getElementById('topPVal').textContent = parseFloat(this.value).toFixed(2)">
+      </div>
+
+      <div class="control-group">
+        <label class="control-label">
+          <span>Max tokens</span>
+          <span class="control-val" id="maxTokVal">256</span>
+        </label>
+        <input type="range" min="32" max="2048" step="32" value="256" oninput="document.getElementById('maxTokVal').textContent = this.value">
+      </div>
+    </div>
+  </aside>
 
   <script>
-    function runDemo() {
-      const text = document.getElementById("prompt").value.trim() || "Привет";
-      document.getElementById("out").textContent =
-        "Промпт: " + text + "\nСтатус: модель ещё не подключена (нужен экспорт в ONNX/Transformers.js и загрузка на Hugging Face).";
+    // Скрытие / показ левой панели
+    function toggleLeftSidebar() {
+      const panel = document.getElementById('leftSidebar');
+      const btn = document.getElementById('toggleLeftBtn');
+      panel.classList.toggle('collapsed-left');
+      btn.classList.toggle('active-toggle');
+    }
+
+    // Скрытие / показ правой панели
+    function toggleRightSidebar() {
+      const panel = document.getElementById('rightSidebar');
+      const btn = document.getElementById('toggleRightBtn');
+      panel.classList.toggle('collapsed-right');
+      btn.classList.toggle('active-toggle');
+    }
+
+    // На узких экранах при загрузке прячем обе панели
+    if (window.innerWidth <= 960) {
+      document.getElementById('leftSidebar').classList.add('collapsed-left');
+      document.getElementById('rightSidebar').classList.add('collapsed-right');
+      document.getElementById('toggleLeftBtn').classList.remove('active-toggle');
+      document.getElementById('toggleRightBtn').classList.remove('active-toggle');
+    }
+
+    // Авто-высота компактного поля ввода
+    function autoResize(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+    }
+
+    function handleKey(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    }
+
+    // Отправка сообщения (заглушка для подключения к твоему API)
+    function sendMessage() {
+      const input = document.getElementById('promptInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const container = document.getElementById('chatContainer');
+      const status = document.getElementById('modelStatus');
+
+      // Добавляем сообщение пользователя
+      const userDiv = document.createElement('div');
+      userDiv.className = 'msg-user';
+      userDiv.innerHTML = `
+        <div class="msg-user-header"><span class="badge-box">ВЫ</span><span>ВЫ</span></div>
+        <div class="msg-text"></div>
+      `;
+      userDiv.querySelector('.msg-text').textContent = text;
+      container.appendChild(userDiv);
+
+      input.value = '';
+      input.style.height = 'auto';
+      status.textContent = 'Генерация...';
+      scrollToBottom();
+
+      // Имитация ответа (здесь замени на fetch к своему локальному серверу)
+      setTimeout(() => {
+        const botDiv = document.createElement('div');
+        botDiv.className = 'msg-assistant';
+        botDiv.innerHTML = `
+          <div class="msg-assistant-header"><span class="badge-box">UAD</span><span>АССИСТЕНТ · 39M</span></div>
+          <div class="msg-text">[Ответ модели UAD 39M на запрос: "${text}"]</div>
+        `;
+        container.appendChild(botDiv);
+        status.textContent = 'Готово';
+        scrollToBottom();
+      }, 400);
+    }
+
+    function scrollToBottom() {
+      const scroll = document.getElementById('chatScroll');
+      scroll.scrollTop = scroll.scrollHeight;
+    }
+
+    function clearChat() {
+      document.getElementById('chatContainer').innerHTML = '';
+      document.getElementById('modelStatus').textContent = 'Очищено';
+    }
+
+    function createNewSession() {
+      clearChat();
+      document.getElementById('currentDialogTitle').textContent = 'Новая сессия';
+      document.getElementById('modelStatus').textContent = 'Готово';
+    }
+
+    function stopGeneration() {
+      document.getElementById('modelStatus').textContent = 'Остановлено';
+    }
+
+    function regenerateLast() {
+      document.getElementById('modelStatus').textContent = 'Повтор...';
+      setTimeout(() => {
+        document.getElementById('modelStatus').textContent = 'Готово';
+      }, 300);
+    }
+
+    // Переключение темы
+    function toggleTheme() {
+      const isLight = document.body.classList.toggle('light-theme');
+      document.getElementById('themeBtn').textContent = isLight ? 'Тёмная тема' : 'Светлая тема';
+    }
+
+    // Масштаб шрифта
+    let scale = 100;
+    function changeFontSize() {
+      scale = scale >= 120 ? 90 : scale + 10;
+      document.body.style.fontSize = (14 * scale / 100) + 'px';
+      document.getElementById('fontScale').textContent = scale + '%';
     }
   </script>
 </body>
